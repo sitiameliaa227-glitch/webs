@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kantong — Aplikasi Pencatatan Transaksi</title>
+<style>
+/* ===========================================================
+   KANTONG — Design tokens
+   =========================================================== */
+:root {
+  --bg: #F6F3EC;
+  --surface: #FFFFFF;
+  --ink: #1C2321;
+  --ink-soft: #5B6660;
+  --forest: #1B4332;
+  --forest-light: #2D6A4F;
+  --forest-lighter: #40916C;
+  --gold: #B8842E;
+  --gold-soft: #E9D9B8;
+  --rose: #B5443A;
+  --line: #DCD5C4;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Work Sans", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+  --radius: 14px;
+  --shadow: 0 6px 24px rgba(27, 67, 50, 0.10);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+* { box-sizing: border-box; }
+
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); line-height:1.55; -webkit-font-smoothing:antialiased; }
+img { max-width:100%; display:block; }
+h1,h2,h3 { font-family:var(--font-display); color:var(--forest); margin:0 0 .5em; line-height:1.15; }
+h1 { font-size:clamp(2rem,4vw,3rem); font-weight:700; }
+h2 { font-size:clamp(1.4rem,2.6vw,1.9rem); font-weight:600; }
+h3 { font-size:1.15rem; font-weight:600; }
+p { margin:0 0 1em; color:var(--ink); }
+a { color:var(--forest-light); }
+.eyebrow { font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.12em; font-size:.75rem; color:var(--gold); font-weight:600; }
+
+.wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+main { padding:48px 0 80px; min-height:60vh; }
+
+/* Header & Nav */
+header.site-header { background:var(--forest); border-bottom:3px solid var(--gold); }
+.header-inner { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; max-width:1080px; margin:0 auto; }
+.brand { display:flex; align-items:center; gap:12px; text-decoration:none; cursor:pointer; }
+.brand img { width:40px; height:40px; }
+.brand-name { font-family:var(--font-display); font-weight:700; font-size:1.4rem; color:#F6F3EC; letter-spacing:.01em; }
+nav.main-nav ul { list-style:none; display:flex; gap:6px; margin:0; padding:0; }
+nav.main-nav a { display:inline-block; color:#EDEAE0; text-decoration:none; font-weight:500; font-size:.95rem; padding:8px 14px; border-radius:999px; transition:background .15s ease, color .15s ease; cursor:pointer; }
+nav.main-nav a:hover { background:rgba(246,243,236,.12); }
+nav.main-nav a.active { background:var(--gold); color:var(--forest); font-weight:600; }
+.nav-toggle { display:none; background:transparent; border:2px solid var(--gold-soft); border-radius:8px; color:#F6F3EC; font-size:1.3rem; width:42px; height:38px; cursor:pointer; }
+
+/* Pages */
+.page { display:none; }
+.page.active { display:block; animation:fadeIn .25s ease; }
+@keyframes fadeIn { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+/* Hero */
+.hero { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; padding:56px 0 32px; }
+.hero-figure { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:28px; border:1px solid var(--line); }
+.stat-row { display:flex; gap:18px; margin-top:18px; }
+.stat { font-family:var(--font-mono); background:var(--forest); color:#F6F3EC; border-radius:10px; padding:14px 16px; flex:1; }
+.stat b { display:block; font-size:1.3rem; color:var(--gold-soft); }
+.stat span { font-size:.72rem; color:#C9D6CE; letter-spacing:.04em; }
+
+.btn { display:inline-block; font-family:var(--font-body); font-weight:600; font-size:.95rem; padding:12px 24px; border-radius:999px; border:none; cursor:pointer; text-decoration:none; transition:transform .12s ease, box-shadow .12s ease; }
+.btn:hover { transform:translateY(-1px); }
+.btn-primary { background:var(--forest); color:#fff; }
+.btn-primary:hover { box-shadow:0 8px 18px rgba(27,67,50,.28); }
+.btn-gold { background:var(--gold); color:#2A1D06; }
+.btn-gold:hover { box-shadow:0 8px 18px rgba(184,132,46,.32); }
+
+/* Steps */
+.steps { counter-reset:step; display:grid; grid-template-columns:repeat(4,1fr); gap:20px; margin-top:24px; }
+.step-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:22px 18px; position:relative; }
+.step-card::before { counter-increment:step; content:counter(step, decimal-leading-zero); font-family:var(--font-mono); font-size:.85rem; color:var(--gold); font-weight:700; display:block; margin-bottom:10px; }
+
+.section { padding:40px 0; border-top:1px dashed var(--line); }
+
+/* Receipt card */
+.receipt { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--line); padding:30px 28px 24px; position:relative; }
+.receipt::before { content:""; position:absolute; top:-8px; left:20px; right:20px; height:16px; background:radial-gradient(circle at 8px 8px, transparent 8px, var(--bg) 8.5px) top left, var(--bg); background-size:16px 16px; background-repeat:repeat-x; background-position:top; }
+.receipt-title { font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.08em; font-size:.8rem; color:var(--ink-soft); border-bottom:1px dashed var(--line); padding-bottom:14px; margin-bottom:18px; }
+
+/* Forms */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.field { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+.field.full { grid-column:1 / -1; }
+label { font-size:.85rem; font-weight:600; color:var(--forest); }
+input, select, textarea { font-family:var(--font-body); font-size:.95rem; padding:11px 13px; border:1.5px solid var(--line); border-radius:8px; background:#FCFBF8; color:var(--ink); }
+input:focus, select:focus, textarea:focus { outline:none; border-color:var(--forest-light); box-shadow:0 0 0 3px rgba(64,145,108,.15); }
+.error-msg { color:var(--rose); font-size:.8rem; font-weight:500; min-height:1.1em; }
+input.invalid, select.invalid { border-color:var(--rose); }
+.form-status { border-radius:10px; padding:12px 16px; font-size:.9rem; font-weight:500; margin-bottom:18px; display:none; }
+.form-status.show { display:block; }
+.form-status.ok { background:#E4F1E8; color:var(--forest); border:1px solid var(--forest-lighter); }
+.form-status.err { background:#FBE7E4; color:var(--rose); border:1px solid var(--rose); }
+
+/* Table */
+table { width:100%; border-collapse:collapse; font-size:.93rem; }
+thead th { font-family:var(--font-mono); text-transform:uppercase; font-size:.72rem; letter-spacing:.06em; text-align:left; color:var(--ink-soft); border-bottom:2px solid var(--forest); padding:10px 8px; }
+tbody td { padding:12px 8px; border-bottom:1px dashed var(--line); font-family:var(--font-mono); }
+tbody td.cat { font-family:var(--font-body); }
+.badge { display:inline-block; font-family:var(--font-body); font-size:.75rem; font-weight:600; padding:3px 10px; border-radius:999px; background:var(--gold-soft); color:var(--gold); }
+.empty-state { text-align:center; padding:40px 10px; color:var(--ink-soft); }
+.table-actions { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+.link-arrow { font-weight:600; text-decoration:none; font-size:.9rem; cursor:pointer; }
+.link-arrow::after { content:" →"; }
+
+/* Two column (profil) */
+.two-col { display:grid; grid-template-columns:.8fr 1.2fr; gap:34px; align-items:start; }
+.tag-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.tag-list span { font-family:var(--font-mono); font-size:.75rem; background:var(--forest); color:#F6F3EC; padding:5px 11px; border-radius:999px; }
+
+/* Login */
+.login-shell { max-width:420px; margin:20px auto 0; }
+.login-shell .receipt { padding-top:34px; }
+
+footer.site-footer { background:var(--forest); color:#CFE0D6; padding:22px 0; font-size:.85rem; text-align:center; }
+
+/* Responsive */
+@media (max-width:860px) {
+  .hero { grid-template-columns:1fr; }
+  .steps { grid-template-columns:1fr 1fr; }
+  .two-col { grid-template-columns:1fr; }
+  .form-grid { grid-template-columns:1fr; }
+}
+@media (max-width:640px) {
+  .nav-toggle { display:inline-block; }
+  nav.main-nav { display:none; width:100%; }
+  nav.main-nav.open { display:block; }
+  nav.main-nav ul { flex-direction:column; padding:10px 0; }
+  .header-inner { flex-wrap:wrap; }
+  .steps { grid-template-columns:1fr; }
+  .stat-row { flex-direction:column; }
+  h1 { font-size:1.8rem; }
+}
+</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" data-page="beranda">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'><path d='M14 22 L18 10 H46 L50 22' fill='none' stroke='%231B4332' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><rect x='9' y='22' width='46' height='34' rx='6' fill='%231B4332'/><circle cx='32' cy='39' r='8' fill='%23F6F3EC'/><path d='M32 34.5 v9 M28.7 36.3 h6.6 M28.7 41.7 h6.6' stroke='%231B4332' stroke-width='1.6' stroke-linecap='round'/><circle cx='9' cy='34' r='2' fill='%23B8842E'/><circle cx='9' cy='44' r='2' fill='%23B8842E'/><circle cx='55' cy='34' r='2' fill='%23B8842E'/><circle cx='55' cy='44' r='2' fill='%23B8842E'/></svg>" alt="Logo Kantong">
+        <span class="brand-name">Kantong</span>
+      </a>
+      <button class="nav-toggle" aria-label="Buka menu" aria-expanded="false">☰</button>
+      <nav class="main-nav">
+        <ul>
+          <li><a data-page="beranda" class="active">Beranda</a></li>
+          <li><a data-page="transaksi">Transaksi</a></li>
+          <li><a data-page="daftar">Daftar Transaksi</a></li>
+          <li><a data-page="profil">Profil</a></li>
+          <li><a data-page="login">Login</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ============ BERANDA ============ -->
+    <section id="page-beranda" class="page active">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Pencatatan keuangan pribadi</p>
+          <h1>Setiap rupiah, tercatat rapi di satu kantong.</h1>
+          <p>Kantong membantumu mencatat pemasukan dan pengeluaran harian tanpa ribet — cukup isi formulir, dan semua transaksi tersusun otomatis dalam daftar yang mudah dibaca.</p>
+          <a class="btn btn-primary" data-page="transaksi">Catat Transaksi Baru</a>
+        </div>
+        <div class="hero-figure">
+          <p class="eyebrow">Ringkasan Contoh</p>
+          <h3>Aktivitas bulan ini</h3>
+          <div class="stat-row">
+            <div class="stat"><b>+ Rp 2.450.000</b><span>PEMASUKAN</span></div>
+            <div class="stat"><b>− Rp 1.180.000</b><span>PENGELUARAN</span></div>
+          </div>
+          <div class="stat-row" style="margin-top:10px;">
+            <div class="stat" style="background:var(--gold); color:#2A1D06;">
+              <b style="color:#2A1D06;">Rp 1.270.000</b>
+              <span style="color:#5A3E10;">SISA KANTONG</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Langkah Menggunakan Aplikasi</p>
+        <h2>Empat langkah, kantongmu langsung rapi</h2>
+        <div class="steps">
+          <div class="step-card"><h3>Buka Halaman Transaksi</h3><p>Klik menu <strong>Transaksi</strong> di navigasi untuk membuka formulir pencatatan.</p></div>
+          <div class="step-card"><h3>Isi Data Transaksi</h3><p>Masukkan nama transaksi, jumlah, kategori, dan tanggal secara lengkap.</p></div>
+          <div class="step-card"><h3>Simpan Transaksi</h3><p>Tekan tombol Simpan. Formulir akan memvalidasi data sebelum tersimpan.</p></div>
+          <div class="step-card"><h3>Lihat Daftar Transaksi</h3><p>Buka halaman Daftar Transaksi untuk melihat seluruh riwayat yang tercatat.</p></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ TRANSAKSI ============ -->
+    <section id="page-transaksi" class="page">
+      <p class="eyebrow">Formulir Pencatatan</p>
+      <h1>Tambah Transaksi</h1>
+      <p>Isi detail transaksi di bawah ini. Semua kolom wajib diisi sebelum formulir dapat disimpan.</p>
+
+      <div class="table-actions">
+        <span></span>
+        <a class="link-arrow" data-page="daftar">Lihat Daftar Transaksi</a>
+      </div>
+
+      <div class="receipt" style="max-width:640px;">
+        <div class="receipt-title">Formulir Transaksi</div>
+        <div id="form-status" class="form-status"></div>
+        <form id="form-transaksi" novalidate>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="nama">Nama Transaksi</label>
+              <input type="text" id="nama" name="nama" placeholder="Contoh: Beli buku, Gaji bulanan">
+              <span class="error-msg" id="err-nama"></span>
+            </div>
+            <div class="field">
+              <label for="jumlah">Jumlah (Rp)</label>
+              <input type="number" id="jumlah" name="jumlah" placeholder="Contoh: 50000" min="1">
+              <span class="error-msg" id="err-jumlah"></span>
+            </div>
+            <div class="field">
+              <label for="tanggal">Tanggal</label>
+              <input type="date" id="tanggal" name="tanggal">
+              <span class="error-msg" id="err-tanggal"></span>
+            </div>
+            <div class="field full">
+              <label for="kategori">Kategori</label>
+              <select id="kategori" name="kategori">
+                <option value="">— Pilih kategori —</option>
+                <option value="Makanan">Makanan</option>
+                <option value="Transportasi">Transportasi</option>
+                <option value="Pendidikan">Pendidikan</option>
+                <option value="Hiburan">Hiburan</option>
+                <option value="Pemasukan">Pemasukan</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+              <span class="error-msg" id="err-kategori"></span>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Simpan Transaksi</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ DAFTAR TRANSAKSI ============ -->
+    <section id="page-daftar" class="page">
+      <p class="eyebrow">Riwayat</p>
+      <h1>Daftar Transaksi</h1>
+      <p>Seluruh transaksi yang telah kamu simpan dari halaman Transaksi akan tampil di tabel berikut.</p>
+
+      <div class="table-actions">
+        <a class="btn btn-gold" data-page="transaksi">+ Tambah Transaksi</a>
+      </div>
+
+      <div class="receipt">
+        <div class="receipt-title">Nama Transaksi — Jumlah — Kategori</div>
+        <table>
+          <thead><tr><th>Nama Transaksi</th><th>Jumlah</th><th>Kategori</th><th>Tanggal</th></tr></thead>
+          <tbody id="tbody-transaksi">
+            <tr><td colspan="4" class="empty-state">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ PROFIL ============ -->
+    <section id="page-profil" class="page">
+      <p class="eyebrow">Tentang Aplikasi</p>
+      <h1>Profil Kantong</h1>
+      <div class="two-col" style="margin-top:28px;">
+        <div class="hero-figure">
+          <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'><path d='M14 22 L18 10 H46 L50 22' fill='none' stroke='%231B4332' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><rect x='9' y='22' width='46' height='34' rx='6' fill='%231B4332'/><circle cx='32' cy='39' r='8' fill='%23F6F3EC'/><path d='M32 34.5 v9 M28.7 36.3 h6.6 M28.7 41.7 h6.6' stroke='%231B4332' stroke-width='1.6' stroke-linecap='round'/><circle cx='9' cy='34' r='2' fill='%23B8842E'/><circle cx='9' cy='44' r='2' fill='%23B8842E'/><circle cx='55' cy='34' r='2' fill='%23B8842E'/><circle cx='55' cy='44' r='2' fill='%23B8842E'/></svg>" alt="Logo Kantong" style="width:72px;height:72px;margin-bottom:14px;">
+          <h3>Kantong</h3>
+          <p style="color:var(--ink-soft); font-size:.9rem;"></p>
+          <div class="tag-list"></div>
+        </div>
+        <div class="receipt">
+          <div class="receipt-title">Deskripsi</div>
+          <p><strong>Kantong</strong> adalah aplikasi web sederhana untuk mencatat transaksi keuangan harian, baik pemasukan maupun pengeluaran.</p>
+          <p>Melalui Kantong, pengguna dapat:</p>
+          <ul>
+            <li>Menambahkan transaksi baru lewat formulir pada halaman <strong>Transaksi</strong>, lengkap dengan validasi input.</li>
+            <li>Melihat seluruh riwayat transaksi dalam bentuk tabel pada halaman <strong>Daftar Transaksi</strong>.</li>
+            <li>Masuk ke akun melalui halaman <strong>Login</strong>.</li>
+          </ul>
+          <p>Aplikasi ini dibangun dengan pendekatan <em>mobile-first</em> dan responsif, sehingga tetap nyaman digunakan baik di layar ponsel, tablet, maupun desktop.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LOGIN ============ -->
+    <section id="page-login" class="page">
+      <div class="login-shell">
+        <p class="eyebrow" style="text-align:center;">Masuk</p>
+        <h1 style="text-align:center;">Selamat Datang Kembali</h1>
+        <div class="receipt">
+          <div class="receipt-title">Login Akun</div>
+          <div id="login-status" class="form-status"></div>
+          <form id="form-login" novalidate>
+            <div class="field">
+              <label for="username">Username</label>
+              <input type="text" id="username" name="username" placeholder="Masukkan username">
+              <span class="error-msg" id="err-username"></span>
+            </div>
+            <div class="field">
+              <label for="password">Password</label>
+              <input type="password" id="password" name="password" placeholder="Masukkan password">
+              <span class="error-msg" id="err-password"></span>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Masuk</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">© 2026 Kantong.</div>
+  </footer>
+
+<script>
+/* ===========================================================
+   KANTONG — script gabungan: routing halaman, penyimpanan
+   transaksi (localStorage), validasi form
+   =========================================================== */
+
+// ---------- Routing antar "halaman" (section) ----------
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  const target = document.getElementById("page-" + id);
+  if (target) target.classList.add("active");
+
+  document.querySelectorAll(".main-nav a[data-page]").forEach(a => a.classList.remove("active"));
+  document.querySelectorAll(`a[data-page="${id}"]`).forEach(a => {
+    if (a.closest(".main-nav")) a.classList.add("active");
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  const nav = document.querySelector("nav.main-nav");
+  if (nav) nav.classList.remove("open");
+
+  if (id === "daftar") renderDaftarTransaksi();
+}
+
+function initRouting() {
+  document.querySelectorAll("[data-page]").forEach(el => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      showPage(el.getAttribute("data-page"));
+    });
+  });
+}
+
+// ---------- Menu mobile ----------
+function initNavToggle() {
+  const toggle = document.querySelector(".nav-toggle");
+  const nav = document.querySelector("nav.main-nav");
+  if (!toggle || !nav) return;
+  toggle.addEventListener("click", () => {
+    nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", nav.classList.contains("open") ? "true" : "false");
+  });
+}
+
+// ---------- Penyimpanan transaksi ----------
+const STORAGE_KEY = "kantong_transaksi";
+
+function getTransaksi() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    console.error("Gagal membaca data transaksi:", e);
+    return [];
+  }
+}
+
+function saveTransaksi(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+function addTransaksi(item) { const list = getTransaksi(); list.unshift(item); saveTransaksi(list); }
+function formatRupiah(angka) { const n = Number(angka) || 0; return "Rp " + n.toLocaleString("id-ID"); }
+
+function escapeHTML(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ---------- Validasi form transaksi ----------
+function initTransaksiForm() {
+  const form = document.getElementById("form-transaksi");
+  if (!form) return;
+  const status = document.getElementById("form-status");
+  const fields = {
+    nama: form.querySelector("#nama"),
+    jumlah: form.querySelector("#jumlah"),
+    kategori: form.querySelector("#kategori"),
+    tanggal: form.querySelector("#tanggal"),
+  };
+
+  function showError(field, message) {
+    field.classList.add("invalid");
+    const errEl = document.getElementById("err-" + field.id);
+    if (errEl) errEl.textContent = message;
+  }
+  function clearError(field) {
+    field.classList.remove("invalid");
+    const errEl = document.getElementById("err-" + field.id);
+    if (errEl) errEl.textContent = "";
+  }
+  function validateField(field) {
+    const value = field.value.trim();
+    if (!value) { showError(field, "Kolom ini wajib diisi."); return false; }
+    if (field === fields.jumlah && (isNaN(value) || Number(value) <= 0)) {
+      showError(field, "Jumlah harus berupa angka lebih dari 0.");
+      return false;
+    }
+    clearError(field);
+    return true;
+  }
+
+  Object.values(fields).forEach(field => {
+    field.addEventListener("input", () => validateField(field));
+    field.addEventListener("blur", () => validateField(field));
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    let allValid = true;
+    Object.values(fields).forEach(field => { if (!validateField(field)) allValid = false; });
+
+    if (!allValid) {
+      status.textContent = "Formulir belum lengkap. Periksa kembali kolom yang ditandai merah.";
+      status.className = "form-status show err";
+      return;
+    }
+
+    addTransaksi({
+      nama: fields.nama.value.trim(),
+      jumlah: Number(fields.jumlah.value),
+      kategori: fields.kategori.value,
+      tanggal: fields.tanggal.value,
+    });
+
+    status.textContent = "Transaksi berhasil disimpan.";
+    status.className = "form-status show ok";
+    form.reset();
+    Object.values(fields).forEach(clearError);
+  });
+}
+
+// ---------- Validasi form login ----------
+function initLoginForm() {
+  const form = document.getElementById("form-login");
+  if (!form) return;
+  const status = document.getElementById("login-status");
+  const username = document.getElementById("username");
+  const password = document.getElementById("password");
+
+  function validate() {
+    let ok = true;
+    if (!username.value.trim()) {
+      username.classList.add("invalid");
+      document.getElementById("err-username").textContent = "Username wajib diisi.";
+      ok = false;
+    } else {
+      username.classList.remove("invalid");
+      document.getElementById("err-username").textContent = "";
+    }
+    if (!password.value.trim()) {
+      password.classList.add("invalid");
+      document.getElementById("err-password").textContent = "Password wajib diisi.";
+      ok = false;
+    } else if (password.value.trim().length < 4) {
+      password.classList.add("invalid");
+      document.getElementById("err-password").textContent = "Password minimal 4 karakter.";
+      ok = false;
+    } else {
+      password.classList.remove("invalid");
+      document.getElementById("err-password").textContent = "";
+    }
+    return ok;
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (validate()) {
+      status.textContent = "Login berhasil. Selamat datang, " + username.value.trim() + "!";
+      status.className = "form-status show ok";
+    } else {
+      status.textContent = "Periksa kembali data login Anda.";
+      status.className = "form-status show err";
+    }
+  });
+}
+
+// ---------- Render daftar transaksi ----------
+function renderDaftarTransaksi() {
+  const tbody = document.getElementById("tbody-transaksi");
+  if (!tbody) return;
+  const list = getTransaksi();
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty-state">Belum ada transaksi. Tambahkan lewat halaman Transaksi.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(t => `
+    <tr>
+      <td>${escapeHTML(t.nama)}</td>
+      <td>${formatRupiah(t.jumlah)}</td>
+      <td class="cat"><span class="badge">${escapeHTML(t.kategori)}</span></td>
+      <td>${escapeHTML(t.tanggal || "-")}</td>
+    </tr>
+  `).join("");
+}
+
+// ---------- Init ----------
+document.addEventListener("DOMContentLoaded", () => {
+  initRouting();
+  initNavToggle();
+  initTransaksiForm();
+  initLoginForm();
+  renderDaftarTransaksi();
+});
+</script>
+</body>
+</html>
